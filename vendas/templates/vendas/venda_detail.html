@@ -51,9 +51,8 @@
                         <strong>Data/Hora:</strong>
                     </div>
                     <div class="col-8">
-                        <i class="fas fa-calendar text-success me-2">
-                            {{ venda.data_hora|date:"d/m/Y H:i" }}
-                        </i>
+                        <i class="fas fa-calendar text-success me-2"></i>
+                        {{ venda.data_hora|date:"d/m/Y H:i" }}
                     </div>
                 </div>
                 
@@ -150,15 +149,23 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                    {% for item in venda.itemvenda_set.all %}
-                                    <tr>
-                                        <td>{{ item.produto }}</td>
-                                        <td>R$ {{ item.valor_unitario }}</td>
-                                        <td>{{ item.quantidade }}</td>
-                                        <td>R$ {{ item.subtotal }}</td>
-                                    </tr>
-                                        
-                                    {% endfor %}
+                                {% for item in venda.itemvenda_set.all %}
+                                <tr>
+                                    <td>{{ item.produto.nome }}</td>
+                                    <td>R$ {{ item.valor_unitario }}</td>
+                                    <td>{{ item.quantidade }}</td>
+                                    <td>R$ {{ item.subtotal }}</td>
+                                    {% if venda.status != 'cancelado' %}
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                                onclick="removerProduto({{ item.id }})"
+                                                title="Remover produto">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                    {% endif %}
+                                </tr>
+                                {% endfor %}
                             </tbody>
                             <tfoot>
                                 <tr class="table-active">
@@ -182,6 +189,8 @@
         </div>
     </div>
 </div>
+
+<form id="csrf-holder" style="display:none;">{% csrf_token %}</form>
 
 <script>
 function removerProduto(itemId) {

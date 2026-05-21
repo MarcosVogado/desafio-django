@@ -27,4 +27,8 @@ urlpatterns = [
     # URLs para gerenciar produtos do pedido (API)
     path('vendas/adicionar-produto/', views.adicionar_produto_venda, name='adicionar_produto'),
     path('vendas/remover-produto/', views.remover_produto_venda, name='remover_produto'),
+    path('vendas/<int:pk>/items/', views.venda_items_api, name='venda_items_api'),
+
+    # API JSON
+    path('produtos/api/', views.produtos_api, name='produtos_api'),
 ]

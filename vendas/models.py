@@ -65,7 +65,7 @@ class Venda(models.Model):
     
     def pode_ser_editada(self):    
         # Verifica se a data da venda é no máximo 7 dias atrás
-        data_limite = timezone.now() - timedelta(days=0)
+        data_limite = timezone.now() - timedelta(days=7)
         if self.data_hora < data_limite:
             return False
         

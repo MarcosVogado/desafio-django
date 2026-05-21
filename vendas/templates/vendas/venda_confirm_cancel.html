@@ -10,7 +10,7 @@
                 <i class="fas fa-times-circle text-danger me-2"></i>
                 Cancelar Venda
             </h1>
-            <a href="{% url 'vendas:venda_detail' object.pk %}" class="btn btn-outline-secondary">
+            <a href="{% url 'vendas:venda_detail' venda.pk %}" class="btn btn-outline-secondary">
                 <i class="fas fa-arrow-left me-2"></i>Voltar
             </a>
         </div>
@@ -38,31 +38,31 @@
                     <div class="card-body">
                         <h6 class="card-title">
                             <i class="fas fa-receipt text-primary me-2"></i>
-                            Venda #{{ object.id }}
+                            Venda #{{ venda.id }}
                         </h6>
                         <p class="card-text mb-1">
                             <i class="fas fa-user text-info me-2"></i>
-                            <strong>Cliente:</strong> {{ object.cliente.nome }}
+                            <strong>Cliente:</strong> {{ venda.cliente.nome }}
                         </p>
                         <p class="card-text mb-1">
                             <i class="fas fa-dollar-sign text-success me-2"></i>
-                            <strong>Valor Total:</strong> R$ {{ object.valor_total }}
+                            <strong>Valor Total:</strong> R$ {{ venda.valor_total }}
                         </p>
                         <p class="card-text mb-1">
                             <i class="fas fa-flag text-warning me-2"></i>
                             <strong>Status Atual:</strong> 
-                            <span class="badge bg-{{ object.get_status_display_class }}">
-                                {{ object.get_status_display }}
+                            <span class="badge bg-{{ venda.get_status_display_class }}">
+                                {{ venda.get_status_display }}
                             </span>
                         </p>
                         <p class="card-text mb-0">
                             <i class="fas fa-calendar text-info me-2"></i>
-                            <strong>Data da Venda:</strong> {{ object.data_hora|date:"d/m/Y H:i" }}
+                            <strong>Data da Venda:</strong> {{ venda.data_hora|date:"d/m/Y H:i" }}
                         </p>
                     </div>
                 </div>
                 
-                {% if not object.pode_ser_cancelada %}
+                {% if not venda.pode_ser_cancelada %}
                     <div class="alert alert-danger mt-3" role="alert">
                         <i class="fas fa-ban me-2"></i>
                         <strong>Esta venda não pode ser cancelada!</strong>
@@ -77,10 +77,10 @@
                 <form method="post" class="mt-4">
                     {% csrf_token %}
                     <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                        <a href="{% url 'vendas:venda_detail' object.pk %}" class="btn btn-outline-secondary me-md-2">
+                        <a href="{% url 'vendas:venda_detail' venda.pk %}" class="btn btn-outline-secondary me-md-2">
                             <i class="fas fa-times me-2"></i>Cancelar
                         </a>
-                        {% if object.pode_ser_cancelada %}
+                        {% if venda.pode_ser_cancelada %}
                             <button type="submit" class="btn btn-danger">
                                 <i class="fas fa-ban me-2"></i>Cancelar Venda
                             </button>

@@ -16,8 +16,8 @@ class ClienteForm(forms.ModelForm):
             })
         }
         labels = {
-            'nome': '-----',
-            'email': '@@@@'
+            'nome': 'Nome',
+            'email': 'E-mail'
         }
 
 class ProdutoForm(forms.ModelForm):

@@ -141,33 +141,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Carregar lista de produtos
 function carregarProdutos() {
-    fetch('/vendas/produtos/')
-        .then(response => response.text())
-        .then(html => {
-            const parser = new DOMParser();
-            const doc = parser.parseFromString(html, 'text/html');
+    fetch('{% url "vendas:produtos_api" %}')
+        .then(response => response.json())
+        .then(data => {
             const produtoSelect = document.getElementById('produto-select');
-            
-            // Limpar opções existentes
             produtoSelect.innerHTML = '<option value="">Selecione um produto</option>';
-            
-            // Adicionar produtos da página
-            const produtoRows = doc.querySelectorAll('tbody tr');
-            produtoRows.forEach(row => {
-                const cells = row.querySelectorAll('td');
-                if (cells.length >= 3) {
-                    const nome = cells[0].textContent.trim();
-                    const valor = cells[1].textContent.trim().replace('R$ ', '');
-                    const produtoId = row.querySelector('a[href*="/editar/"]')?.href?.match(/\/(\d+)\/editar\//)?.[1];
-                    
-                    if (produtoId) {
-                        const option = document.createElement('option');
-                        option.value = produtoId;
-                        option.textContent = `${nome} - R$ ${valor}`;
-                        option.dataset.valor = valor;
-                        produtoSelect.appendChild(option);
-                    }
-                }
+            data.produtos.forEach(produto => {
+                const option = document.createElement('option');
+                option.value = produto.id;
+                option.textContent = `${produto.nome} - R$ ${produto.valor.toFixed(2).replace('.', ',')}`;
+                option.dataset.valor = produto.valor;
+                produtoSelect.appendChild(option);
             });
         })
         .catch(error => {
@@ -261,47 +245,32 @@ document.getElementById('adicionar-produto-btn').addEventListener('click', funct
 // Atualizar lista de produtos
 function atualizarListaProdutos() {
     if (!vendaId) return;
-    
-    fetch(`/vendas/vendas/${vendaId}/`)
-        .then(response => response.text())
-        .then(html => {
-            const parser = new DOMParser();
-            const doc = parser.parseFromString(html, 'text/html');
+
+    fetch(`/vendas/vendas/${vendaId}/items/`)
+        .then(response => response.json())
+        .then(data => {
             const produtosLista = document.getElementById('produtos-lista');
             const totalVenda = document.getElementById('total-venda');
-            
-            // Extrair produtos da página de detalhes
-            const produtoRows = doc.querySelectorAll('tbody tr');
-            if (produtoRows.length > 0) {
+
+            if (data.items.length > 0) {
                 let htmlProdutos = '';
-                let total = 0;
-                
-                produtoRows.forEach(row => {
-                    const cells = row.querySelectorAll('td');
-                    if (cells.length >= 4) {
-                        const nome = cells[0].textContent.trim();
-                        const valorUnitario = cells[1].textContent.trim().replace('R$ ', '');
-                        const quantidade = cells[2].textContent.trim();
-                        const subtotal = cells[3].textContent.trim().replace('R$ ', '');
-                        
-                        total += parseFloat(subtotal.replace(',', '.'));
-                        
-                        htmlProdutos += `
-                            <div class="d-flex justify-content-between align-items-center border-bottom py-2">
-                                <div>
-                                    <strong>${nome}</strong><br>
-                                    <small class="text-muted">R$ ${valorUnitario} x ${quantidade}</small>
-                                </div>
-                                <div class="text-end">
-                                    <span class="badge bg-success">R$ ${subtotal}</span>
-                                </div>
+                data.items.forEach(item => {
+                    const valorFormatado = item.valor_unitario.toFixed(2).replace('.', ',');
+                    const subtotalFormatado = item.subtotal.toFixed(2).replace('.', ',');
+                    htmlProdutos += `
+                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                            <div>
+                                <strong>${item.produto_nome}</strong><br>
+                                <small class="text-muted">R$ ${valorFormatado} x ${item.quantidade}</small>
                             </div>
-                        `;
-                    }
+                            <div class="text-end">
+                                <span class="badge bg-success">R$ ${subtotalFormatado}</span>
+                            </div>
+                        </div>
+                    `;
                 });
-                
                 produtosLista.innerHTML = htmlProdutos;
-                totalVenda.textContent = `Total: R$ ${total.toFixed(2).replace('.', ',')}`;
+                totalVenda.textContent = `Total: R$ ${data.total.toFixed(2).replace('.', ',')}`;
             } else {
                 produtosLista.innerHTML = `
                     <div class="text-center py-3">
