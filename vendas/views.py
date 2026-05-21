@@ -64,7 +64,7 @@ def cliente_update(request, pk):
             return redirect('vendas:cliente_list')
     else:
         form = ClienteForm(instance=cliente)
-    return render(request, 'vendas/cliente_form.html', {'form': form})
+    return render(request, 'vendas/cliente_form.html', {'form': form, 'object': cliente})
 
 def cliente_delete(request, pk):
     """
@@ -162,28 +162,31 @@ def venda_detail(request, pk):
 
 @csrf_exempt
 def venda_create(request):
-    """
-    Cria uma nova venda. Retorna JSON para requisições AJAX/Fetch.
-    """
-    form = VendaForm(request.POST)
-    if form.is_valid():
-        venda = form.save(commit=False)
-        venda.valor_total = 0
-        venda.save()
-        
-        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or 'fetch' in str(request.META.get('HTTP_USER_AGENT', ''))
-        
+    if request.method == 'POST':
+        form = VendaForm(request.POST)
+        if form.is_valid():
+            venda = form.save(commit=False)
+            venda.valor_total = 0
+            venda.save()
+
+            is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+
+            if is_ajax:
+                return JsonResponse({
+                    'success': True,
+                    'venda_id': venda.id,
+                    'message': f'Venda #{venda.id} criada com sucesso!'
+                })
+
+            messages.success(request, f'Venda #{venda.id} criada com sucesso!')
+            return redirect(reverse('vendas:venda_detail', kwargs={'pk': venda.pk}))
+
+        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
         if is_ajax:
-            return JsonResponse({
-                'success': True,
-                'venda_id': venda.id,
-                'message': f'Venda #{venda.id} criada com sucesso!'
-            })
-        
-        messages.success(request, f'Venda #{venda.id} criada com sucesso!')
-        return redirect(reverse('vendas:venda_detail', kwargs={'pk': venda.pk}))
-    
-    # Se o formulário for inválido (e não for AJAX)
+            return JsonResponse({'success': False, 'message': 'Formulário inválido', 'errors': form.errors}, status=400)
+        return render(request, 'vendas/venda_form.html', {'form': form})
+
+    form = VendaForm()
     return render(request, 'vendas/venda_form.html', {'form': form})
 
 
@@ -248,17 +251,15 @@ def adicionar_produto_venda(request):
 @csrf_exempt
 @require_http_methods(["DELETE"])
 def remover_produto_venda(request):
-    """
-    Remove um item de uma venda via requisição DELETE com JSON.
-    """
     try:
         data = json.loads(request.body)
         item = get_object_or_404(ItemVenda, id=data.get('item_id'))
         produto_nome = item.produto.nome
         venda = item.venda
-        
+
+        item.delete()
         venda.calcular_total()
-        
+
         return JsonResponse({
             'success': True,
             'message': f'Produto "{produto_nome}" removido com sucesso!',
@@ -266,3 +267,24 @@ def remover_produto_venda(request):
         })
     except Exception as e:
         return JsonResponse({'success': False, 'message': f'Erro ao remover produto: {str(e)}'}, status=400)
+
+
+def produtos_api(request):
+    produtos = list(Produto.objects.values('id', 'nome', 'valor').order_by('nome'))
+    for p in produtos:
+        p['valor'] = float(p['valor'])
+    return JsonResponse({'produtos': produtos})
+
+
+def venda_items_api(request, pk):
+    venda = get_object_or_404(Venda, pk=pk)
+    items = []
+    for item in venda.itemvenda_set.select_related('produto').all():
+        items.append({
+            'id': item.id,
+            'produto_nome': item.produto.nome,
+            'valor_unitario': float(item.valor_unitario),
+            'quantidade': item.quantidade,
+            'subtotal': float(item.subtotal),
+        })
+    return JsonResponse({'items': items, 'total': float(venda.valor_total)})
